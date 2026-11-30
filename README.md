@@ -15,7 +15,15 @@ The token stays viewable on the page for 4 hours.
 ## Icon and QR poster
 
 - The True Link logo is the browser-tab / home-screen icon on every page (`public/favicon.ico`, `favicon-32.png`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `site.webmanifest`). All are transparent except the iPhone home-screen icon, which gets a white background because iPhones paint transparency black. To change the icon, replace `logo-icon.png` and these files.
-- `/qr.html` is a printable A4 poster (English + Arabic) with the logo in the middle of the QR code, a **Print** button and a **Download QR (PNG)** button for print shops. The three corner squares of a QR code must stay square-edged or scanners cannot read it, so only the dots are rounded.
+- `/qr.html` is a printable poster (English + Arabic) with the logo in the middle of the QR code. **Print A5** (default, 148 × 210 mm) and **Print A4** each fit exactly one sheet; choose the same paper size in the print dialog, or Save as PDF for a print shop. **Download QR (PNG)** gives the code alone at 1400 px. The three corner squares of a QR code must stay square-edged or scanners cannot read it, so only the dots are rounded.
+
+## Sounds & voice
+
+Reception opens **Sounds & voice** (button on the dashboard) to set what is heard for three events: a new customer request (reception screen), token sent (reception screen), and token arrived (every customer's phone). For each one choose a **voice announcement** (default: "Token requested" / "Token arrived", English and Arabic text you can edit, speed, optional tone before the voice), a **built-in tone** (7 to choose from), **your own sound file** (MP3, WAV, OGG or M4A, up to 500 KB and 10 seconds) or **off**, plus a volume slider and Play buttons to preview. Settings are saved on the server and shared by all reception computers and customer phones (phones refresh them about once a minute).
+
+- Voices are the text-to-speech voices built into each device or browser, so they sound different on each device. For a studio-quality AI voice, generate the two phrases with any AI voice tool and upload them as sound files.
+- If a device has no voice (or the browser blocks speech), the tone is played instead, so it is never silent. An Arabic customer on a phone with no Arabic voice hears the English words.
+- Uploaded files are checked by content (only real audio is accepted).
 
 ## Rules built in
 

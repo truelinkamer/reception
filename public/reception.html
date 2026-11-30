@@ -36,6 +36,25 @@ h2{font-size:26px;margin:0;font-weight:800;letter-spacing:-.01em}
 .btn:hover{border-color:var(--ink)}
 .btn.pri{background:var(--green);color:#fff;border-color:var(--green)}.btn.pri:disabled{opacity:.4;cursor:default}
 .btn svg{width:15px;height:15px}
+.ov{position:fixed;inset:0;background:rgba(6,18,12,.6);backdrop-filter:blur(3px);display:flex;align-items:flex-start;justify-content:center;padding:4vh 14px;overflow:auto;z-index:40}
+.dlg{background:var(--card);border:1px solid var(--line);border-radius:18px;width:min(760px,100%);box-shadow:0 30px 80px rgba(0,0,0,.35);padding:22px 24px 20px}
+.dlg h3{margin:0 0 4px;font-size:22px}.dlg .sub{margin:0 0 14px;color:var(--mute);font-size:13px}
+.note2{background:var(--ambbg);color:var(--amber);border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:600;margin:0 0 12px}
+.srow{border:1px solid var(--line);border-radius:14px;padding:12px 16px 14px;margin:0 0 12px}
+.srow legend{font-weight:800;font-size:15px;padding:0 8px}.sdesc{margin:0 0 10px;color:var(--mute);font-size:12.5px}
+.sgrid{display:grid;gap:12px 14px;grid-template-columns:1fr 1fr}
+.sgrid>label:first-child{order:0}.sgrid>label:last-child{order:1}                 /* Type | Volume on the first row */
+.sbox{display:grid;gap:12px 14px;order:2;grid-column:1/-1}.sbox[hidden]{display:none}
+.sbox[data-box=voice]{grid-template-columns:1fr 1fr}.sbox[data-box=voice] .chk{grid-column:1/-1}
+select{border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:inherit;padding:9px 11px;width:100%}
+.srow input[type=file]{padding:7px 9px}
+@media(max-width:640px){.sgrid,.sbox[data-box=voice]{grid-template-columns:1fr}.sgrid>label:last-child{order:1}}
+.srow label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--mute)}
+.srow select,.srow input[type=text],.srow input:not([type]),.srow input[type=file]{width:100%;font-weight:500;color:var(--ink)}
+.srow label.chk{display:flex;gap:8px;align-items:center;color:var(--ink)}
+.srow input[type=range]{padding:0;width:100%;accent-color:var(--green)}
+.sact{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}.serr{color:var(--red);font-size:12px;font-weight:600}.sfile{margin:0;font-size:12px;color:var(--green);font-weight:600}
+.dact{display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:6px}.dmsg{flex:1;font-size:13px;font-weight:600;color:var(--green)}.dmsg.err{color:var(--red)}
 .hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:30;max-width:calc(100% - 32px);font-size:13px;background:var(--ink);color:var(--card);border-radius:99px;padding:10px 18px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25);pointer-events:none;text-align:center}
 /* stats */
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
@@ -101,6 +120,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #3b82
       <a class="btn" href="qr.html" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/></svg>Show QR code</a>
       <button class="btn" id="snd" type="button" aria-pressed="true"></button>
       <button class="btn" id="tst" type="button">Test sound</button>
+      <button class="btn" id="cfg" type="button">Sounds &amp; voice</button>
     </div>
   </div>
   <div class="hint" id="sndHint" hidden>Click anywhere on this page once to switch the alert sound on (browser rule).</div>
@@ -115,6 +135,16 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #3b82
   <div class="list" id="list"></div>
 </div>
 
+<div class="ov" id="sndModal" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="sndT">
+    <h3 id="sndT">Sounds &amp; voice</h3>
+    <p class="sub">Choose what is heard for each event: a spoken voice announcement, a built-in tone, or your own sound file.</p>
+    <div class="note2" id="sndNote" hidden></div>
+    <div id="sndRows"></div>
+    <div class="dact"><span class="dmsg" id="sndMsg" role="status"></span><button class="btn" id="sndClose" type="button">Close</button><button class="btn pri" id="sndSave" type="button">Save sounds</button></div>
+  </div>
+</div>
+<script src="sounds.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 let items=[],token="",drafts={},sig="",first=true,seen=new Set(),sound=true,tab="waiting",ctx=null;
@@ -138,24 +168,104 @@ async function api(p,body){
   return r.json();
 }
 
-/* ---------- loud alert sound ---------- */
-function audio(){if(!ctx){const A=window.AudioContext||window.webkitAudioContext;if(A)ctx=new A()}return ctx}
-function hint(){$("#sndHint").hidden=!(sound&&(!ctx||ctx.state!=="running"))}
-function unlock(){const c=audio();if(c&&c.state==="suspended")c.resume().then(hint);else hint()}
-["pointerdown","keydown","touchstart"].forEach(ev=>addEventListener(ev,unlock,{passive:true}));
-function beep(){
-  if(!sound)return;const c=audio();if(!c)return;if(c.state==="suspended")c.resume();
-  const t0=c.currentTime;
-  // four sharp square-wave bursts at full volume: much louder than a soft sine beep
-  [[880,0],[1320,.3],[880,.6],[1320,.9]].forEach(([fr,d])=>{
-    const o=c.createOscillator(),g=c.createGain();o.type="square";o.frequency.value=fr;o.connect(g);g.connect(c.destination);
-    g.gain.setValueAtTime(.0001,t0+d);g.gain.exponentialRampToValueAtTime(1,t0+d+.015);g.gain.setValueAtTime(1,t0+d+.2);g.gain.exponentialRampToValueAtTime(.0001,t0+d+.26);
-    o.start(t0+d);o.stop(t0+d+.28);
-  });
-}
+/* ---------- sounds (engine in sounds.js) ---------- */
+const hint=()=>{$("#sndHint").hidden=!(sound&&TLSound.state()!=="running")};
+["pointerdown","keydown","touchstart"].forEach(ev=>addEventListener(ev,()=>TLSound.unlock().then(hint),{passive:true}));
+function beep(){if(sound)TLSound.play("incoming")}                       // a new customer request has arrived
+function loadSounds(){return TLSound.loadConfig().then(()=>TLSound.preload(["incoming","sent"]))}
 function sndLabel(){const b=$("#snd");b.innerHTML=IC.sp+"Sound: "+(sound?"on":"off");b.setAttribute("aria-pressed",sound);hint()}
-$("#snd").onclick=()=>{sound=!sound;try{localStorage.setItem("rsound",sound?"on":"off")}catch(e){}unlock();sndLabel();if(sound)beep()};
-$("#tst").onclick=()=>{unlock();const s=sound;sound=true;beep();sound=s};
+$("#snd").onclick=()=>{sound=!sound;try{localStorage.setItem("rsound",sound?"on":"off")}catch(e){}TLSound.unlock();sndLabel();if(sound)beep()};
+$("#tst").onclick=()=>{TLSound.unlock();TLSound.play("incoming")};
+
+/* ---------- Sounds & voice settings screen ---------- */
+const SINFO={
+  incoming:["New customer request","Heard on the reception screen when a customer submits a request.",true],
+  sent:["Token sent","Heard on the reception screen when you press Send token.",true],
+  customer:["Token arrived (on the customer's phone)","Plays on every customer's phone when their token arrives. It speaks in the language the customer chose.",false]};
+let sd={},sf={};
+const b64=ab=>{let s="";const u=new Uint8Array(ab);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const presetOpts=()=>Object.entries(TLSound.PRESETS).map(([k,v])=>`<option value="${k}">${esc(v.label)}</option>`).join("");
+function rowHTML(k){
+  const [title,desc,rec]=SINFO[k];
+  return `<fieldset class="srow" data-slot="${k}"><legend>${esc(title)}</legend><p class="sdesc">${esc(desc)}</p>
+  <div class="sgrid">
+    <label>Type<select data-f="mode"><option value="voice">Voice announcement</option><option value="preset">Built-in tone</option><option value="custom">My own sound file</option><option value="off">Off</option></select></label>
+    <div class="sbox" data-box="voice">
+      <label>Say in English<input type="text" data-f="text" maxlength="80"></label>
+      <label>Say in Arabic<input type="text" data-f="textAr" maxlength="80" dir="rtl"></label>
+      ${rec?'<label>Speak in<select data-f="lang"><option value="en">English</option><option value="ar">Arabic</option></select></label>':""}
+      <label>Speed<select data-f="rate"><option value="0.85">Slow</option><option value="1">Normal</option><option value="1.15">Fast</option></select></label>
+      <label class="chk"><input type="checkbox" data-f="ding"> Play a short tone before the voice</label>
+    </div>
+    <div class="sbox" data-box="tone"><label>Tone<select data-f="preset">${presetOpts()}</select></label></div>
+    <div class="sbox" data-box="custom"><label>Sound file (MP3, WAV, OGG or M4A; up to 500 KB and 10 seconds)<input type="file" accept="audio/*" data-f="file"></label><p class="sfile" data-fname></p></div>
+    <label>Volume<input type="range" min="0" max="100" data-f="volume"></label>
+  </div>
+  <div class="sact">${rec?'<button class="btn" type="button" data-play>▶ Play</button>':'<button class="btn" type="button" data-play data-lang="en">▶ Play in English</button><button class="btn" type="button" data-play data-lang="ar">▶ Play in Arabic</button>'}<span class="serr" role="alert"></span></div></fieldset>`;
+}
+function fillRow(fs){
+  const k=fs.dataset.slot,d=sd[k],v=d.voice,q=f=>fs.querySelector(`[data-f="${f}"]`);
+  q("mode").value=d.mode;q("text").value=v.text;q("textAr").value=v.textAr;q("rate").value=String(v.rate);q("ding").checked=!!v.ding;
+  q("preset").value=d.preset;q("volume").value=Math.round(d.volume*100);if(q("lang"))q("lang").value=v.lang;
+  fs.querySelector("[data-fname]").textContent=d.hasFile?"Saved file: "+(d.fileName||"your uploaded sound"):"No file uploaded yet.";
+  syncRow(fs);
+}
+function syncRow(fs){
+  const d=sd[fs.dataset.slot];
+  fs.querySelector('[data-box="voice"]').hidden=d.mode!=="voice";
+  fs.querySelector('[data-box="tone"]').hidden=!(d.mode==="preset"||(d.mode==="voice"&&d.voice.ding));
+  fs.querySelector('[data-box="custom"]').hidden=d.mode!=="custom";
+}
+function sndNote(){
+  const i=TLSound.voiceInfo(),n=$("#sndNote");let t="";
+  if(!i.tts)t="This browser cannot speak. Voice announcements will play the tone instead.";
+  else if(i.count&&!i.ar)t="This computer has no Arabic voice, so Arabic text is spoken in English here. Customers' phones use their own voices.";
+  n.hidden=!t;n.textContent=t;
+}
+async function openSounds(){
+  TLSound.unlock();$("#sndMsg").textContent="";$("#sndMsg").className="dmsg";sf={};
+  await loadSounds();
+  sd={};TLSound.SLOTS.forEach(k=>sd[k]=JSON.parse(JSON.stringify(TLSound.slotCfg(k))));
+  $("#sndRows").innerHTML=TLSound.SLOTS.map(rowHTML).join("");
+  document.querySelectorAll("#sndRows .srow").forEach(fillRow);sndNote();
+  $("#sndModal").hidden=false;$("#sndModal .dlg").scrollTop=0;$("#sndClose").focus();
+}
+function closeSounds(){$("#sndModal").hidden=true}
+$("#cfg").onclick=openSounds;$("#sndClose").onclick=closeSounds;
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sndModal").hidden)closeSounds()});
+async function pickFile(fs,k,el){
+  const f=el.files[0],err=fs.querySelector(".serr");err.textContent="";if(!f)return;
+  const bad=m=>{err.textContent=m;el.value=""};
+  if(f.size>500*1024)return bad("That file is larger than 500 KB. Please use a shorter or smaller file.");
+  const ab=await f.arrayBuffer();let buf;
+  try{buf=await TLSound.decode(ab.slice(0))}catch(x){return bad("This file cannot be played. Try an MP3 or WAV file.")}
+  if(buf.duration>10)return bad("The sound is longer than 10 seconds. Please use a shorter one.");
+  sf[k]={data:b64(ab),name:f.name,buf};
+  fs.querySelector("[data-fname]").textContent="New file: "+f.name+" ("+buf.duration.toFixed(1)+" s). Press Save sounds to use it.";
+}
+$("#sndRows").addEventListener("input",e=>{
+  const el=e.target,f=el.dataset.f;if(!f)return;const fs=el.closest(".srow"),d=sd[fs.dataset.slot];
+  if(f==="mode")d.mode=el.value;else if(f==="preset")d.preset=el.value;else if(f==="volume")d.volume=el.value/100;
+  else if(f==="text"||f==="textAr")d.voice[f]=el.value;else if(f==="lang")d.voice.lang=el.value;
+  else if(f==="rate")d.voice.rate=Number(el.value);else if(f==="ding")d.voice.ding=el.checked;
+  else if(f==="file")return pickFile(fs,fs.dataset.slot,el);
+  syncRow(fs);
+});
+$("#sndRows").addEventListener("click",e=>{
+  const b=e.target.closest("[data-play]");if(!b)return;
+  const fs=b.closest(".srow"),k=fs.dataset.slot,d=sd[k];TLSound.unlock();
+  TLSound.play(k,{lang:b.dataset.lang||d.voice.lang,override:d,volume:d.volume,buffer:sf[k]&&sf[k].buf});
+});
+$("#sndSave").onclick=async()=>{
+  const m=$("#sndMsg"),body={slots:{}};m.className="dmsg";m.textContent="Saving…";
+  TLSound.SLOTS.forEach(k=>{const d=sd[k],o={mode:d.mode,preset:d.preset,volume:d.volume,voice:Object.assign({},d.voice,{rate:Number(d.voice.rate)})};
+    if(sf[k]){o.file={data:sf[k].data};o.fileName=sf[k].name}body.slots[k]=o});
+  try{await api("reception/sounds",body);await loadSounds();sf={};openSavedNote();}
+  catch(e){if(e.message==="auth")return;m.className="dmsg err";
+    m.textContent={badtext:"Please fill in both the English and Arabic words, or choose another type.",nofile:"Please choose a sound file first.",toolarge:"A sound file is too large (500 KB maximum).",badfile:"A sound file is not a supported audio file."}[e.code]||"Could not save. Please try again."}
+};
+function openSavedNote(){const m=$("#sndMsg");m.className="dmsg";m.textContent="Saved ✓ Customers' phones pick up the change within about a minute.";
+  document.querySelectorAll("#sndRows .srow").forEach(fs=>{const k=fs.dataset.slot,c=TLSound.slotCfg(k);sd[k]=JSON.parse(JSON.stringify(c));fillRow(fs)})}
 
 /* ---------- data ---------- */
 async function load(){
@@ -218,7 +328,7 @@ async function send(box){
   btn.disabled=true;sm.className="sm";sm.textContent="Sending…";
   try{
     const r=await api("reception/issue",{id,token:t});
-    items=items.map(x=>x.id===id?r.item:x);delete drafts[id];sig=JSON.stringify(items.map(i=>[i.id,i.status,i.token]));render();
+    items=items.map(x=>x.id===id?r.item:x);delete drafts[id];if(sound)TLSound.play("sent");sig=JSON.stringify(items.map(i=>[i.id,i.status,i.token]));render();
   }catch(e){
     if(e.message==="auth")return;
     sm.className="sm err";btn.disabled=false;
@@ -247,7 +357,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("input.tk")){e.preventDefault();send(e.target.closest(".row"))}});
 $("#lg").onsubmit=async e=>{e.preventDefault();$("#lerr").textContent="";try{const r=await api("reception/login",{password:$("#pw").value});token=r.token;try{sessionStorage.setItem("rk",token)}catch(x){}first=true;load()}catch(x){$("#lerr").textContent="Wrong password."}};
-sndLabel();load();
+sndLabel();loadSounds();load();
 setInterval(load,5000);
 setInterval(()=>{ // keep wait-time colours and timers fresh without disturbing typing
   if(document.activeElement&&document.activeElement.matches("input"))document.querySelectorAll(".ago").forEach(e=>e.textContent=ago(e.dataset.t));else render();

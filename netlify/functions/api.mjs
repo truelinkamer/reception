@@ -7,7 +7,29 @@ const PW = process.env.RECEPTION_PASSWORD || "";
 const TOKEN_HOURS = 4;            // how long a customer can re-open their token
 const QUEUE_KEEP = 24 * 3600e3;   // queue records are deleted after 24 hours
 // Saved customers (name + email per mobile number, used for auto-fill) are kept permanently. Only the daily queue is cleared.
-const MAX_WAITING = 5;            // one customer (mobile number) can have at most this many requests waiting at once
+const MAX_WAITING = 5;
+
+// ---- Customisable sounds (reception screen + customer phones) ----
+const SOUND_SLOTS = ["incoming", "sent", "customer"];
+const PRESET_IDS = ["alert", "chime", "bell", "ding", "fanfare", "pop", "ring"];
+const MAX_SOUND = 500 * 1024; // uploaded audio files: 500 KB
+const vdef = (text, textAr, ding) => ({ text, textAr, lang: "en", rate: 1, pitch: 1, ding });
+const SOUND_DEFAULTS = {
+  incoming: { mode: "voice", preset: "ding", volume: 1, voice: vdef("Token requested", "تم طلب رقم دور", true) },
+  sent: { mode: "off", preset: "pop", volume: 0.8, voice: vdef("Token sent", "تم إرسال رقم الدور", false) },
+  customer: { mode: "voice", preset: "chime", volume: 1, voice: vdef("Token arrived", "وصل رقم الدور", true) },
+};
+// Identify an audio file by its first bytes, so only real audio is stored and it is always served with the right type.
+const sniff = (b) => {
+  const s = (o, n) => b.subarray(o, o + n).toString("latin1");
+  if (s(0, 4) === "RIFF" && s(8, 4) === "WAVE") return "audio/wav";
+  if (s(0, 4) === "OggS") return "audio/ogg";
+  if (s(0, 3) === "ID3" || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0 && (b[1] & 0x06) !== 0)) return "audio/mpeg";
+  if (s(4, 4) === "ftyp") return "audio/mp4";
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return "audio/webm";
+  return null;
+};
+const cleanText = (v) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 80);            // one customer (mobile number) can have at most this many requests waiting at once
 
 const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 const sign = (e) => crypto.createHmac("sha256", PW).update(String(e)).digest("hex");
@@ -31,9 +53,28 @@ export default async (req) => {
   const POST = req.method === "POST";
   const body = POST ? await req.json().catch(() => ({})) : {};
   const queue = getStore({ name: "queue", consistency: "strong" });
-  const customers = getStore({ name: "customers", consistency: "strong" }); // returning-customer directory, keyed by mobile number
+  const customers = getStore({ name: "customers", consistency: "strong" });
+  const sstore = getStore({ name: "sounds", consistency: "strong" });
+  const soundCfg = async () => {
+    const saved = (await sstore.get("settings", { type: "json" })) || {};
+    const out = {};
+    for (const k of SOUND_SLOTS) {
+      const sv = (saved.slots && saved.slots[k]) || {};
+      out[k] = { ...SOUND_DEFAULTS[k], ...sv, voice: { ...SOUND_DEFAULTS[k].voice, ...(sv.voice || {}) } };
+    }
+    return out;
+  }; // returning-customer directory, keyed by mobile number
 
   // ---- Customer side (opened from the QR code) ----
+  // Sound settings are public (customer phones need them); the audio files are served with a fixed type.
+  if (path === "sounds/config") return J({ slots: await soundCfg(), presets: PRESET_IDS });
+  if (path === "sounds/file") {
+    const slot = url.searchParams.get("slot");
+    const f = SOUND_SLOTS.includes(slot) ? await sstore.get("file-" + slot, { type: "json" }) : null;
+    if (!f) return J({ error: "notfound" }, 404);
+    return new Response(Buffer.from(f.data, "base64"), { headers: { "Content-Type": f.type, "X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=86400" } });
+  }
+
   // Returning customer: mobile number -> saved name + masked email, so the form can fill itself in.
   if (path === "queue/lookup") {
     const phone = digits(url.searchParams.get("phone"));
@@ -107,6 +148,40 @@ export default async (req) => {
       it.token = token; it.status = "issued"; it.issuedAt = new Date().toISOString();
       await queue.setJSON(it.id, it);
       return J({ item: it });
+    }
+    if (path === "reception/sounds" && POST) {
+      const cur = await soundCfg(), next = { ...cur }, bad = (e) => J({ error: e }, 400);
+      for (const [k, i] of Object.entries(body.slots || {})) {
+        if (!SOUND_SLOTS.includes(k) || !i) return bad("badslot");
+        const sl = { ...cur[k], voice: { ...cur[k].voice } };
+        if (!["voice", "preset", "custom", "off"].includes(i.mode)) return bad("badmode");
+        sl.mode = i.mode;
+        if (i.preset !== undefined) { if (!PRESET_IDS.includes(i.preset)) return bad("badpreset"); sl.preset = i.preset; }
+        if (i.volume !== undefined) { const v = Number(i.volume); if (!(v >= 0 && v <= 1)) return bad("badvolume"); sl.volume = Math.round(v * 100) / 100; }
+        if (i.voice) {
+          const v = i.voice;
+          if (v.text !== undefined) sl.voice.text = cleanText(v.text);
+          if (v.textAr !== undefined) sl.voice.textAr = cleanText(v.textAr);
+          if (v.lang !== undefined) { if (!["en", "ar"].includes(v.lang)) return bad("badlang"); sl.voice.lang = v.lang; }
+          if (v.rate !== undefined) { const r = Number(v.rate); if (!(r >= 0.6 && r <= 1.4)) return bad("badrate"); sl.voice.rate = r; }
+          if (v.pitch !== undefined) { const r = Number(v.pitch); if (!(r >= 0.5 && r <= 1.5)) return bad("badrate"); sl.voice.pitch = r; }
+          if (v.ding !== undefined) sl.voice.ding = !!v.ding;
+        }
+        if (sl.mode === "voice" && (!sl.voice.text || !sl.voice.textAr)) return bad("badtext"); // never save a silent announcement
+        if (i.file) {
+          const data = String(i.file.data || "");
+          if (!/^[A-Za-z0-9+/]+=*$/.test(data) || data.length > MAX_SOUND * 1.4) return bad("toolarge");
+          const buf = Buffer.from(data, "base64");
+          if (buf.length > MAX_SOUND) return bad("toolarge");
+          if (!sniff(buf)) return bad("badfile");
+          await sstore.setJSON("file-" + k, { type: sniff(buf), data });
+          sl.hasFile = true; sl.v = Date.now(); sl.fileName = cleanText(i.fileName || "").slice(0, 60);
+        }
+        if (sl.mode === "custom" && !sl.hasFile) return bad("nofile");
+        next[k] = sl;
+      }
+      await sstore.setJSON("settings", { slots: next });
+      return J({ slots: next });
     }
     if (path === "reception/delete" && POST) {
       await queue.delete(String(body.id));

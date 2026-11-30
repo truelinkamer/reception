@@ -10,6 +10,7 @@
 <link rel="manifest" href="site.webmanifest">
 <meta name="theme-color" content="#0b6b3a">
 <title>Token QR code – True Link</title>
+<style id="pg">@page{size:A5 portrait;margin:6mm}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700;800&family=IBM+Plex+Sans+Arabic:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -44,8 +45,15 @@ h1{margin:0;font-size:36px;line-height:1.1;font-weight:800;letter-spacing:-.02em
 .btn{background:var(--green);color:#fff;border:0;border-radius:11px;padding:11px 22px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;font-size:14px}
 .btn.g{background:#fff;color:var(--ink);border:1px solid var(--line)}
 button:focus-visible,a:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
-@page{margin:8mm}
-@media print{body{background:#fff;padding:0}.tools{display:none}.sheet{box-shadow:none;border-radius:0;max-width:none}}
+.hint{max-width:540px;margin:10px auto 0;text-align:center;font-size:12px;color:var(--mute)}
+/* Print: the poster is measured at a fixed 540px width and then scaled (zoom) to fit one sheet exactly */
+body.measure .sheet{width:540px;max-width:none;zoom:1}
+body.measure #qr svg{width:372px}
+@media print{
+  body{background:#fff;padding:0}.tools,.hint{display:none}
+  .sheet{box-shadow:none;border-radius:0;width:540px;max-width:none;margin:0 auto;zoom:var(--pz,1)}
+  #qr svg{width:372px}
+}
 </style>
 </head>
 <body>
@@ -67,7 +75,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #3b82f6;outline-offset:2p
   </div>
   <div class="stripe"><i></i><i></i><i></i></div>
 </div>
-<div class="tools"><button class="btn" onclick="print()">Print</button><button class="btn g" id="dl" type="button">Download QR (PNG)</button><a class="btn g" href="reception.html">Back to reception</a></div>
+<div class="tools"><button class="btn" id="p5" type="button">Print A5</button><button class="btn g" id="p4" type="button">Print A4</button><button class="btn g" id="dl" type="button">Download QR (PNG)</button><a class="btn g" href="reception.html">Back to reception</a></div>
+<p class="hint">In the print dialog choose paper size A5 (or A4), scale 100%, margins default. Save as PDF to send to a print shop.</p>
 
 <script src="qrlib.js"></script>
 <script>
@@ -95,6 +104,20 @@ function buildSVG(url,logo,px){
 }
 /* load the logo as a data URI so the same SVG also works for the PNG download */
 function loadLogo(){return new Promise(res=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=c.height=256;c.getContext("2d").drawImage(i,0,0,256,256);res(c.toDataURL("image/png"))};i.onerror=()=>res("");i.src="logo-icon.png"})}
+
+/* ---- printing on A5 (default) or A4: fit the poster to exactly one sheet ---- */
+const PAPER={A5:{w:148,h:210,m:6},A4:{w:210,h:297,m:8}},MM=96/25.4;let paper="A5";
+function applyPrint(){
+  const P=PAPER[paper],root=document.documentElement,sh=document.getElementById("sheet");
+  document.getElementById("pg").textContent=`@page{size:${paper} portrait;margin:${P.m}mm}`;
+  root.style.setProperty("--pz","1");document.body.classList.add("measure");
+  const w=sh.offsetWidth,h=sh.offsetHeight;document.body.classList.remove("measure");
+  const z=Math.min((P.w-2*P.m)*MM/w,(P.h-2*P.m)*MM/h)*.985;   // small safety margin so it never spills onto a 2nd page
+  root.style.setProperty("--pz",z.toFixed(4));
+}
+addEventListener("beforeprint",applyPrint);
+document.getElementById("p5").onclick=()=>{paper="A5";print()};
+document.getElementById("p4").onclick=()=>{paper="A4";print()};
 
 let logoURI="";
 document.getElementById("url").textContent=target;
