@@ -12,6 +12,11 @@ After the customer presses **Exit** on the token pop-up, they get a button to th
 https://truelink-review.netlify.app/customer (change it in one place: `REVIEW` in `public/queue.html`).
 The token stays viewable on the page for 4 hours.
 
+## Icon and QR poster
+
+- The True Link logo is the browser-tab / home-screen icon on every page (`public/favicon.ico`, `favicon-32.png`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `site.webmanifest`). All are transparent except the iPhone home-screen icon, which gets a white background because iPhones paint transparency black. To change the icon, replace `logo-icon.png` and these files.
+- `/qr.html` is a printable A4 poster (English + Arabic) with the logo in the middle of the QR code, a **Print** button and a **Download QR (PNG)** button for print shops. The three corner squares of a QR code must stay square-edged or scanners cannot read it, so only the dots are rounded.
+
 ## Rules built in
 
 - Mobile number must start with `05` and have exactly 10 digits (checked on the phone and again on the server).
