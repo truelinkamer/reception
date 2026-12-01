@@ -120,6 +120,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #3b82
       <a class="btn" href="qr.html" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/></svg>Show QR code</a>
       <button class="btn" id="snd" type="button" aria-pressed="true"></button>
       <button class="btn" id="tst" type="button">Test sound</button>
+      <a class="btn" href="report.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</a>
       <button class="btn" id="cfg" type="button">Sounds &amp; voice</button>
     </div>
   </div>
@@ -152,7 +153,10 @@ try{token=sessionStorage.getItem("rk")||"";sound=localStorage.getItem("rsound")!
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const mins=d=>Math.max(0,Math.floor((Date.now()-new Date(d))/60000));
 const ago=d=>{const m=mins(d);return m<1?"just now":m<60?m+" min":Math.floor(m/60)+" h "+(m%60)+" min"};
-const hm=d=>new Date(d).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+// Dates and times are always shown in UAE time (Asia/Dubai), whatever the computer's own clock says: "02 Dec 2026, 14:32"
+const DTF=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dubai",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false});
+const DTFS=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dubai",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+const dt=d=>DTF.format(new Date(d)),dts=d=>DTFS.format(new Date(d));
 const shown=p=>String(p).replace(/^0/,""); // display and copy without the leading 0 (0501234567 -> 501234567)
 const init=n=>(String(n).trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("")||"?").toUpperCase();
 const IC={ph:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>',
@@ -274,7 +278,7 @@ async function load(){
     const w=items.filter(i=>i.status==="waiting");
     if(!first&&w.some(i=>!seen.has(i.id)))beep();
     w.forEach(i=>seen.add(i.id));first=false;
-    $("#upd").textContent="Live · updated "+new Date().toLocaleTimeString("en-GB");
+    $("#upd").textContent="Live · updated "+dts(new Date());
     const s=JSON.stringify(items.map(i=>[i.id,i.status,i.token]));
     if(s!==sig){sig=s;render()}else tick();
   }catch(e){if(e.message==="auth")return;$("#upd").textContent="Connection problem. Retrying…";if(first)$("#list").innerHTML='<div class="err">Could not load the queue. Check that the site was deployed with the server function.</div>'}
@@ -303,7 +307,7 @@ function row(i,G){
         <span class="chip">${IC.ml}<a class="em" href="mailto:${esc(i.email.toLowerCase())}" dir="ltr">${esc(i.email.toLowerCase())}</a><button type="button" data-copy="${esc(i.email.toLowerCase())}">Copy</button></span>
         <span class="chip"><a>${esc(i.name)}</a><button type="button" data-copy="${esc(i.name)}">Copy name</button></span>
       </div>
-      <div class="meta"><span style="display:inline-flex;gap:5px;align-items:center"><span style="width:14px;height:14px;display:inline-block">${IC.ck}</span>Arrived ${hm(i.createdAt)}${w?` · waiting <span class="ago" data-t="${i.createdAt}">${ago(i.createdAt)}</span>`:` · token sent ${hm(i.issuedAt)}`}</span>${oth.length?`<span class="oth">Other tokens today: ${oth.map(esc).join(", ")}</span>`:""}${i.language==="ar"?"<span>Arabic</span>":""}</div>
+      <div class="meta"><span style="display:inline-flex;gap:5px;align-items:center"><span style="width:14px;height:14px;display:inline-block">${IC.ck}</span>Arrived ${dt(i.createdAt)}${w?` · waiting <span class="ago" data-t="${i.createdAt}">${ago(i.createdAt)}</span>`:` · token sent ${dt(i.issuedAt)}`}</span>${oth.length?`<span class="oth">Other tokens today: ${oth.map(esc).join(", ")}</span>`:""}${i.language==="ar"?"<span>Arabic</span>":""}</div>
     </div>
     <div class="issue">
       ${w?"":`<div class="sent" dir="ltr">${esc(i.token)}</div>`}

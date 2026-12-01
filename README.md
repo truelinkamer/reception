@@ -17,6 +17,18 @@ The token stays viewable on the page for 4 hours.
 - The True Link logo is the browser-tab / home-screen icon on every page (`public/favicon.ico`, `favicon-32.png`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `site.webmanifest`). All are transparent except the iPhone home-screen icon, which gets a white background because iPhones paint transparency black. To change the icon, replace `logo-icon.png` and these files.
 - `/qr.html` is a printable poster (English + Arabic) with the logo in the middle of the QR code. **Print A5** (default, 148 × 210 mm) and **Print A4** each fit exactly one sheet; choose the same paper size in the print dialog, or Save as PDF for a print shop. **Download QR (PNG)** gives the code alone at 1400 px. The three corner squares of a QR code must stay square-edged or scanners cannot read it, so only the dots are rounded.
 
+## Eid Al Etihad artwork
+
+The token pop-up shows the Eid Al Etihad artwork (`public/eid-al-etihad.png`, transparent background, English and Arabic in the image itself) on **1 to 3 December 2026, UAE time**, then removes itself. To change the dates edit `WISH_FROM` and `WISH_TO` near the top of the script in `public/queue.html`; to switch it off set `WISH_TO` to `"2000-01-01"`; for another occasion replace the PNG and the dates. In dark mode the dark ink is shown in light colour automatically.
+
+## Reports
+
+Reception opens **Reports** (`/report.html`) for a date-wise report: choose From and To dates (or Today, Yesterday, Last 7 days, This month, Last month), then see summary cards, a day-by-day table and every request with **date, time requested, time the token was sent, wait time, token, customer, mobile and email**. Click a day to see only that day, filter by status or search, **Download Excel (CSV)** (opens correctly in Excel, Arabic included) or **Print** (A4 landscape). All dates and times are in **UAE time**, whatever the computer's own clock says. The reception dashboard also shows the full date and time for each request.
+
+- Every request is written to a permanent history log (separate from the live queue, which is still cleared after 24 hours). History starts from the day this version is deployed; requests still in the live queue at that moment are added the first time the report is opened.
+- One report covers up to 62 days and 5,000 requests. For long periods, download month by month.
+- The report contains customer details. Set `RECEPTION_PASSWORD` in Netlify to protect it; without a password the page shows a warning.
+
 ## Sounds & voice
 
 Reception opens **Sounds & voice** (button on the dashboard) to set what is heard for three events: a new customer request (reception screen), token sent (reception screen), and token arrived (every customer's phone). For each one choose a **voice announcement** (default: "Token requested" / "Token arrived", English and Arabic text you can edit, speed, optional tone before the voice), a **built-in tone** (7 to choose from), **your own sound file** (MP3, WAV, OGG or M4A, up to 500 KB and 10 seconds) or **off**, plus a volume slider and Play buttons to preview. Settings are saved on the server and shared by all reception computers and customer phones (phones refresh them about once a minute).

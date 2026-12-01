@@ -9,6 +9,13 @@ const QUEUE_KEEP = 24 * 3600e3;   // queue records are deleted after 24 hours
 // Saved customers (name + email per mobile number, used for auto-fill) are kept permanently. Only the daily queue is cleared.
 const MAX_WAITING = 5;
 
+// ---- History: every request is also written to a permanent log, so reports can look back by date ----
+const UAE_OFFSET = 4 * 3600e3;          // UAE time is UTC+4 all year; reports are by UAE date
+const MAX_REPORT_DAYS = 62;              // longest date range one report can cover
+const MAX_REPORT_ROWS = 5000;
+const uaeDay = (iso) => new Date(Date.parse(iso) + UAE_OFFSET).toISOString().slice(0, 10);
+const hkey = (it) => uaeDay(it.createdAt) + "/" + it.createdAt.replace(/\D/g, "") + "-" + it.id; // e.g. 2026-12-02/20261202093205123-ABCD...
+
 // ---- Customisable sounds (reception screen + customer phones) ----
 const SOUND_SLOTS = ["incoming", "sent", "customer"];
 const PRESET_IDS = ["alert", "chime", "bell", "ding", "fanfare", "pop", "ring"];
@@ -55,6 +62,7 @@ export default async (req) => {
   const queue = getStore({ name: "queue", consistency: "strong" });
   const customers = getStore({ name: "customers", consistency: "strong" });
   const sstore = getStore({ name: "sounds", consistency: "strong" });
+  const history = getStore({ name: "history", consistency: "strong" });
   const soundCfg = async () => {
     const saved = (await sstore.get("settings", { type: "json" })) || {};
     const out = {};
@@ -101,10 +109,12 @@ export default async (req) => {
     const all = (await Promise.all(blobs.map((b) => queue.get(b.key, { type: "json" })))).filter(Boolean);
     if (all.filter((i) => i.phone === phone && i.status === "waiting").length >= MAX_WAITING) return J({ error: "toomany" }, 429);
     const id = rid(); // unguessable: it is the customer's only key to their token
-    await queue.setJSON(id, {
+    const item = {
       id, name, phone, email, language: body.language === "ar" ? "ar" : "en",
       createdAt: new Date().toISOString(), status: "waiting", token: "", issuedAt: null,
-    });
+    };
+    await queue.setJSON(id, item);
+    await history.setJSON(hkey(item), item);
     await customers.setJSON(phone, { phone, name, email, updatedAt: new Date().toISOString(), visits: ((saved && saved.visits) || 0) + 1 });
     return J({ id });
   }
@@ -147,6 +157,7 @@ export default async (req) => {
       if (!/^[A-Z0-9][A-Z0-9\- ]{0,19}$/.test(token)) return J({ error: "badtoken" }, 400);
       it.token = token; it.status = "issued"; it.issuedAt = new Date().toISOString();
       await queue.setJSON(it.id, it);
+      await history.setJSON(hkey(it), it);
       return J({ item: it });
     }
     if (path === "reception/sounds" && POST) {
@@ -184,8 +195,39 @@ export default async (req) => {
       return J({ slots: next });
     }
     if (path === "reception/delete" && POST) {
+      const it = await queue.get(String(body.id), { type: "json" });
+      if (it) await history.setJSON(hkey(it), { ...it, status: "removed", removedAt: new Date().toISOString() }); // stays in reports, marked Removed
       await queue.delete(String(body.id));
       return J({ ok: true });
+    }
+    if (path === "reception/report") {
+      const re = /^\d{4}-\d{2}-\d{2}$/;
+      const from = url.searchParams.get("from") || "", to = url.searchParams.get("to") || from;
+      if (!re.test(from) || !re.test(to) || from > to) return J({ error: "baddate" }, 400);
+      const days = [];
+      for (let t = Date.parse(from + "T00:00:00Z"); t <= Date.parse(to + "T00:00:00Z"); t += 86400e3) days.push(new Date(t).toISOString().slice(0, 10));
+      if (days.length > MAX_REPORT_DAYS) return J({ error: "toolong" }, 400);
+      // make sure everything currently in the live queue is also in the log (covers requests made before the log existed)
+      const { blobs: qb } = await queue.list();
+      const live = (await Promise.all(qb.map((b) => queue.get(b.key, { type: "json" })))).filter(Boolean);
+      await Promise.all(live.map(async (it) => { const k = hkey(it), h = await history.get(k, { type: "json" }); if (!h || h.status !== it.status || h.token !== it.token) await history.setJSON(k, it); }));
+      let keys = [];
+      for (const d of days) { const { blobs } = await history.list({ prefix: d + "/" }); keys.push(...blobs.map((b) => b.key)); }
+      keys.sort();
+      const truncated = keys.length > MAX_REPORT_ROWS; keys = keys.slice(0, MAX_REPORT_ROWS);
+      const recs = [];
+      for (let i = 0; i < keys.length; i += 40) recs.push(...(await Promise.all(keys.slice(i, i + 40).map((k) => history.get(k, { type: "json" })))).filter(Boolean));
+      const now = Date.now();
+      const rows = recs.map((it) => {
+        const c = Date.parse(it.createdAt), d = it.issuedAt ? Date.parse(it.issuedAt) : null;
+        const state = it.status === "removed" ? "removed" : it.status === "issued" ? "issued" : now - c > QUEUE_KEEP ? "notissued" : "waiting";
+        return { id: it.id, name: it.name, phone: it.phone, email: it.email, language: it.language, createdAt: it.createdAt, issuedAt: it.issuedAt || null,
+          token: it.token || "", state, day: uaeDay(it.createdAt), waitMin: d ? Math.round((d - c) / 6000) / 10 : null };
+      }).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      const sum = (list) => { const live2 = list.filter((r) => r.state !== "removed"), iss = live2.filter((r) => r.state === "issued"), w = iss.map((r) => r.waitMin);
+        return { requests: live2.length, issued: iss.length, notIssued: live2.length - iss.length, removed: list.length - live2.length,
+          customers: new Set(live2.map((r) => r.phone)).size, avgWaitMin: w.length ? Math.round(w.reduce((a, b) => a + b, 0) / w.length * 10) / 10 : null }; };
+      return J({ from, to, rows, days: days.map((d) => ({ date: d, ...sum(rows.filter((r) => r.day === d)) })), totals: sum(rows), truncated, open: !PW });
     }
   }
   return J({ error: "not found" }, 404);

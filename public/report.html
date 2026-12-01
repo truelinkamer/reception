@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0b6b3a">
+<title>Token report – True Link</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2ef;--card:#fff;--ink:#14231c;--mute:#5b6a62;--line:#dde3df;--green:#0b6b3a;--red:#b3202a;--amber:#b36a00;--blue:#1d4f91;--okbg:#e2f0e6;--ambbg:#fbefd9;--redbg:#fbe8e8;--bluebg:#e3ecf7;--soft:#f6f8f7;--shadow:0 1px 2px rgba(16,40,28,.06),0 4px 14px rgba(16,40,28,.05)}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1310;--card:#17201b;--ink:#eef3f0;--mute:#9baba2;--line:#2a3730;--okbg:#17301f;--ambbg:#3a2c12;--redbg:#3a1b1d;--bluebg:#172a40;--soft:#1b2620;--shadow:none;--green:#2fae6b;--amber:#e0983a;--red:#ef6b73;--blue:#6aa6ea}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Bricolage Grotesque",system-ui,sans-serif;padding:0 16px 40px}
+[hidden]{display:none!important}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:14px}
+.top{background:var(--card);border-bottom:1px solid var(--line);margin:0 -16px 6px;box-shadow:var(--shadow)}
+.top .in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:12px 16px}
+.top img{height:46px;background:#fff;border-radius:8px;padding:2px}
+.ttl{flex:1;text-align:center;line-height:1.25}.ttl b{font-size:17px;display:block}.ttl span{font-size:11px;letter-spacing:.22em;color:var(--mute)}
+.stripe{display:flex;height:4px}.stripe i{flex:1;background:#d4202c}.stripe i:nth-child(2){background:#111}.stripe i:nth-child(3){background:#0b8a4a}
+.hd{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;justify-content:space-between}
+h2{font-size:26px;margin:0;font-weight:800;letter-spacing:-.01em}.sub{color:var(--mute);margin:2px 0 0;font-size:13px}
+h3{margin:0;font-size:16px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:7px;box-shadow:var(--shadow)}
+.btn:hover{border-color:var(--ink)}.btn.pri{background:var(--green);color:#fff;border-color:var(--green)}.btn svg{width:15px;height:15px}
+.btn.sm{padding:5px 11px;font-size:12px;box-shadow:none}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.ctl{padding:16px 18px;display:grid;gap:12px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.row label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--mute)}
+input,select{border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:inherit;padding:9px 11px}
+.quick{display:flex;gap:6px;flex-wrap:wrap}
+.warn{background:var(--ambbg);color:var(--amber);border-radius:10px;padding:10px 14px;font-weight:600;font-size:13px}
+.err{background:var(--redbg);color:var(--red);border-radius:10px;padding:10px 14px;font-weight:600;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;border-top:4px solid var(--c);box-shadow:var(--shadow)}
+.stat b{font-size:28px;line-height:1.1;display:block;font-weight:800}.stat span{color:var(--mute);font-size:12px;font-weight:600}
+.sec{padding:14px 16px 4px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.chk{display:flex;gap:7px;align-items:center;font-size:12px;color:var(--mute);font-weight:600}
+.tw{overflow:auto;max-height:70vh}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{position:sticky;top:0;background:var(--soft);text-align:left;font-size:11.5px;color:var(--mute);letter-spacing:.03em;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right}
+.mute{color:var(--mute)}.dim td{color:var(--mute)}
+.day{cursor:pointer}.day:hover td{background:var(--soft)}.day.sel td{background:var(--okbg)}
+.tok{font:800 14px ui-monospace,Consolas,monospace;letter-spacing:.04em;color:var(--green)}
+.pill{font-weight:700;border-radius:99px;padding:2px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.03em}
+.p-issued{background:var(--okbg);color:var(--green)}.p-waiting{background:var(--bluebg);color:var(--blue)}.p-notissued{background:var(--ambbg);color:var(--amber)}.p-removed{background:var(--redbg);color:var(--red)}
+.nm{text-transform:uppercase;font-weight:700}
+.empty{padding:34px;text-align:center;color:var(--mute)}
+#lg{background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:340px;margin:12vh auto;padding:24px;display:grid;gap:12px}
+.pt{display:none}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+@media(max-width:860px){.stats{grid-template-columns:repeat(2,1fr)}.ttl{display:none}.top .in{justify-content:space-between}.top img{height:38px}}
+@page{size:A4 landscape;margin:10mm}
+@media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:#fff;padding:0;font-size:11px}.top,.tools,.ctl,.btn,.chk,.warn,.hd .sub{display:none!important}
+  .card,.stat{box-shadow:none}.tw{max-height:none;overflow:visible}.sec{padding-top:10px}
+  .pt{display:block;margin:0 0 8px}.pt b{font-size:16px}.pt div{color:#444;font-size:11px}
+  td,th{padding:5px 8px}tr{break-inside:avoid}thead{display:table-header-group}
+}
+</style>
+</head>
+<body>
+<form id="lg" hidden><b style="font-size:17px">Reception sign-in</b><input id="pw" type="password" placeholder="Password" autocomplete="current-password" required><button class="btn pri" type="submit" style="justify-content:center">Sign in</button><span id="lerr" style="color:var(--red);font-size:13px"></span></form>
+
+<div class="top" id="topbar"><div class="in">
+  <img src="logo-amer.png" alt="Amer" onerror="this.style.visibility='hidden'">
+  <div class="ttl"><span>TOKEN DESK</span><b>True Link Government Transaction Center LLC</b></div>
+  <img src="logo-truelink.png" alt="True Link" onerror="this.style.visibility='hidden'">
+</div><div class="stripe"><i></i><i></i><i></i></div></div>
+
+<div class="wrap" id="app">
+  <div class="hd">
+    <div><h2>Token report</h2><p class="sub">Date-wise report of every token request. All dates and times are in UAE time.</p></div>
+    <div class="tools"><a class="btn" href="reception.html">← Back to reception</a></div>
+  </div>
+
+  <div class="pt" id="pt"><b>True Link Government Transaction Center LLC</b><div id="ptl"></div></div>
+  <div class="warn" id="open" hidden>This report shows customer names, mobile numbers and emails, and anyone with this page's link can open it. Ask your administrator to set a reception password in Netlify (RECEPTION_PASSWORD) to protect it.</div>
+
+  <div class="card ctl">
+    <div class="row">
+      <label>From<input type="date" id="from"></label>
+      <label>To<input type="date" id="to"></label>
+      <button class="btn pri" id="go" type="button">Show report</button>
+      <div class="quick" id="quick">
+        <button class="btn sm" type="button" data-q="today">Today</button><button class="btn sm" type="button" data-q="yesterday">Yesterday</button><button class="btn sm" type="button" data-q="7">Last 7 days</button><button class="btn sm" type="button" data-q="month">This month</button><button class="btn sm" type="button" data-q="lastmonth">Last month</button>
+      </div>
+    </div>
+    <div class="row">
+      <label>Status<select id="st"><option value="all">All</option><option value="issued">Token sent</option><option value="open">No token yet / not issued</option><option value="removed">Removed</option></select></label>
+      <label style="flex:1;min-width:220px">Search<input id="q" placeholder="Name, mobile, email or token"></label>
+      <div class="tools" style="margin-left:auto"><button class="btn" id="csv" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>Download Excel (CSV)</button><button class="btn" id="prt" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg>Print</button></div>
+    </div>
+    <div class="err" id="msg" role="alert" hidden></div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="card">
+    <div class="sec"><h3>Day by day</h3><label class="chk"><input type="checkbox" id="hide" checked> Hide days with no requests</label></div>
+    <div class="tw" style="max-height:340px"><table><thead><tr><th>Date</th><th class="n">Requests</th><th class="n">Tokens sent</th><th class="n">Not issued</th><th class="n">Customers</th><th class="n">Average wait (min)</th></tr></thead><tbody id="days"></tbody></table></div>
+  </div>
+
+  <div class="card">
+    <div class="sec"><h3>All requests <span class="mute" id="cnt" style="font-weight:600;font-size:13px"></span></h3><span class="mute" id="dayf" style="font-size:12px"></span></div>
+    <div class="tw"><table><thead><tr><th class="n">#</th><th>Date</th><th>Time requested</th><th>Token sent at</th><th class="n">Wait (min)</th><th>Token</th><th>Customer</th><th>Mobile</th><th>Email</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+let token="",data=null,dayF="";
+try{token=sessionStorage.getItem("rk")||""}catch(e){}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shown=p=>String(p).replace(/^0/,"");                        // 0501234567 -> 501234567, as on the reception screen
+/* all dates and times in UAE time, whatever the computer's own clock says */
+const F=(o)=>new Intl.DateTimeFormat("en-GB",Object.assign({timeZone:"Asia/Dubai"},o));
+const fDate=F({day:"2-digit",month:"short",year:"numeric"}),fTime=F({hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}),fLong=F({weekday:"short",day:"2-digit",month:"short",year:"numeric"});
+const fISO=F({year:"numeric",month:"2-digit",day:"2-digit"});
+const todayUAE=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dubai"}).format(new Date());
+const addDays=(iso,n)=>new Date(Date.parse(iso+"T00:00:00Z")+n*864e5).toISOString().slice(0,10);
+const dayLabel=iso=>fLong.format(new Date(iso+"T12:00:00Z"));
+const ST={issued:["Token sent","p-issued"],waiting:["Waiting","p-waiting"],notissued:["No token issued","p-notissued"],removed:["Removed","p-removed"]};
+
+async function api(p,body){
+  const h={"Content-Type":"application/json",Authorization:"Bearer "+token};
+  const r=await fetch("/api/"+p,body?{method:"POST",headers:h,body:JSON.stringify(body)}:{headers:h,cache:"no-store"});
+  if(r.status===401&&p!=="reception/login"){$("#app").hidden=true;$("#topbar").hidden=true;$("#lg").hidden=false;throw new Error("auth")}
+  if(!r.ok){const e=new Error(r.status);try{e.code=(await r.json()).error}catch(x){}throw e}
+  return r.json();
+}
+function setRange(a,b){$("#from").value=a;$("#to").value=b}
+function quick(k){
+  const t=todayUAE();
+  if(k==="today")setRange(t,t);else if(k==="yesterday"){const y=addDays(t,-1);setRange(y,y)}
+  else if(k==="7")setRange(addDays(t,-6),t);
+  else if(k==="month")setRange(t.slice(0,8)+"01",t);
+  else if(k==="lastmonth"){const f=t.slice(0,8)+"01",e=addDays(f,-1);setRange(e.slice(0,8)+"01",e)}
+  load();
+}
+async function load(){
+  const from=$("#from").value,to=$("#to").value||from,m=$("#msg");m.hidden=true;dayF="";
+  if(!from){m.textContent="Please choose a date.";m.hidden=false;return}
+  if(from>to){m.textContent="The “From” date must not be after the “To” date.";m.hidden=false;return}
+  $("#go").disabled=true;$("#go").textContent="Loading…";
+  try{
+    data=await api("reception/report?from="+from+"&to="+to);
+    $("#lg").hidden=true;$("#topbar").hidden=false;$("#app").hidden=false;$("#open").hidden=!data.open;
+    if(data.truncated){m.textContent="This range has more than 5,000 requests, so only the first 5,000 are shown. Please choose fewer days.";m.hidden=false}
+    $("#ptl").textContent="Token report: "+fDate.format(new Date(from+"T12:00:00Z"))+(to!==from?" to "+fDate.format(new Date(to+"T12:00:00Z")):"")+" (UAE time) · printed "+fDate.format(new Date())+", "+fTime.format(new Date());
+    render();
+  }catch(e){
+    if(e.message==="auth")return;
+    m.textContent=e.code==="toolong"?"Please choose a range of 62 days or fewer.":e.code==="baddate"?"Please check the dates.":"Could not load the report. Please try again.";m.hidden=false;
+  }finally{$("#go").disabled=false;$("#go").textContent="Show report"}
+}
+function filtered(){
+  const st=$("#st").value,q=$("#q").value.trim().toLowerCase();
+  return data.rows.filter(r=>{
+    if(dayF&&r.day!==dayF)return false;
+    if(st==="issued"&&r.state!=="issued")return false;
+    if(st==="open"&&!(r.state==="waiting"||r.state==="notissued"))return false;
+    if(st==="removed"&&r.state!=="removed")return false;
+    return !q||(r.name+" "+r.phone+" "+shown(r.phone)+" "+r.email+" "+r.token).toLowerCase().includes(q);
+  });
+}
+function render(){
+  if(!data)return;const t=data.totals;
+  $("#stats").innerHTML=[["var(--blue)",t.requests,"Requests"],["var(--green)",t.issued,"Tokens sent"],["var(--amber)",t.notIssued,"Not issued"],["var(--ink)",t.customers,"Different customers"],["var(--red)",t.avgWaitMin==null?"–":t.avgWaitMin+" min","Average wait"]]
+    .map(([c,v,l])=>`<div class="stat" style="--c:${c}"><b>${esc(v)}</b><span>${l}</span></div>`).join("");
+  const days=data.days.filter(d=>!$("#hide").checked||d.requests||d.removed);
+  $("#days").innerHTML=days.length?days.map(d=>`<tr class="day${d.requests?"":" dim"}${dayF===d.date?" sel":""}" data-day="${d.date}" title="Click to show only this day"><td><b>${esc(dayLabel(d.date))}</b></td><td class="n">${d.requests}</td><td class="n">${d.issued}</td><td class="n">${d.notIssued}</td><td class="n">${d.customers}</td><td class="n">${d.avgWaitMin==null?"–":d.avgWaitMin}</td></tr>`).join("")
+    :'<tr><td colspan="6" class="empty">No requests in this date range.</td></tr>';
+  const rows=filtered();
+  $("#cnt").textContent="("+rows.length+(rows.length!==data.rows.length?" of "+data.rows.length:"")+")";
+  $("#dayf").innerHTML=dayF?`Showing ${esc(dayLabel(dayF))} only · <a href="#" id="clr">show all days</a>`:"";
+  $("#rows").innerHTML=rows.length?rows.map((r,i)=>{
+    const [lb,cl]=ST[r.state]||[r.state,""],c=new Date(r.createdAt),s=r.issuedAt?new Date(r.issuedAt):null;
+    return `<tr><td class="n mute">${i+1}</td><td>${fDate.format(c)}</td><td>${fTime.format(c)}</td><td>${s?(fISO.format(s)!==fISO.format(c)?fDate.format(s)+" ":"")+fTime.format(s):'<span class="mute">–</span>'}</td><td class="n">${r.waitMin==null?'<span class="mute">–</span>':r.waitMin}</td><td>${r.token?`<span class="tok" dir="ltr">${esc(r.token)}</span>`:'<span class="mute">–</span>'}</td><td class="nm" dir="auto">${esc(r.name)}</td><td dir="ltr">${esc(shown(r.phone))}</td><td dir="ltr">${esc(r.email.toLowerCase())}</td><td><span class="pill ${cl}">${lb}</span></td></tr>`}).join("")
+    :'<tr><td colspan="10" class="empty">No requests match.</td></tr>';
+}
+/* ---- Excel / CSV download (UTF-8 with BOM so Arabic names open correctly in Excel) ---- */
+const cell=v=>{let s=String(v==null?"":v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};   // stops spreadsheet formulas typed as a name from running
+function downloadCSV(){
+  if(!data)return;
+  const head=["Date","Time requested","Token sent at","Wait (minutes)","Token","Customer name","Mobile","Email","Status"];
+  const lines=[head.map(cell).join(",")];
+  filtered().forEach(r=>{const c=new Date(r.createdAt),s=r.issuedAt?new Date(r.issuedAt):null;
+    lines.push([fISO.format(c).split("/").reverse().join("-"),fTime.format(c),s?fISO.format(s).split("/").reverse().join("-")+" "+fTime.format(s):"",r.waitMin==null?"":r.waitMin,r.token,r.name,shown(r.phone),r.email.toLowerCase(),(ST[r.state]||[r.state])[0]].map(cell).join(","))});
+  const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="TrueLink-Token-Report_"+data.from+(data.to!==data.from?"_to_"+data.to:"")+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+document.addEventListener("click",e=>{
+  const q=e.target.closest("[data-q]");if(q)return quick(q.dataset.q);
+  if(e.target.id==="clr"){e.preventDefault();dayF="";return render()}
+  const d=e.target.closest("tr.day");if(d){dayF=dayF===d.dataset.day?"":d.dataset.day;render()}
+});
+$("#go").onclick=load;$("#csv").onclick=downloadCSV;$("#prt").onclick=()=>print();
+["#st","#q","#hide"].forEach(s=>$(s).addEventListener("input",render));
+$("#lg").onsubmit=async e=>{e.preventDefault();$("#lerr").textContent="";try{const r=await api("reception/login",{password:$("#pw").value});token=r.token;try{sessionStorage.setItem("rk",token)}catch(x){}load()}catch(x){$("#lerr").textContent="Wrong password."}};
+const t0=todayUAE();setRange(t0,t0);load();
+</script>
+</body>
+</html>
