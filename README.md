@@ -17,9 +17,9 @@ The token stays viewable on the page for 4 hours.
 - The True Link logo is the browser-tab / home-screen icon on every page (`public/favicon.ico`, `favicon-32.png`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `site.webmanifest`). All are transparent except the iPhone home-screen icon, which gets a white background because iPhones paint transparency black. To change the icon, replace `logo-icon.png` and these files.
 - `/qr.html` is a printable poster (English + Arabic) with the logo in the middle of the QR code. **Print A5** (default, 148 × 210 mm) and **Print A4** each fit exactly one sheet; choose the same paper size in the print dialog, or Save as PDF for a print shop. **Download QR (PNG)** gives the code alone at 1400 px. The three corner squares of a QR code must stay square-edged or scanners cannot read it, so only the dots are rounded.
 
-## Eid Al Etihad artwork
+## Thank-you message
 
-The token pop-up shows the Eid Al Etihad artwork (`public/eid-al-etihad.png`, transparent background, English and Arabic in the image itself) on **1 to 3 December 2026, UAE time**, then removes itself. To change the dates edit `WISH_FROM` and `WISH_TO` near the top of the script in `public/queue.html`; to switch it off set `WISH_TO` to `"2000-01-01"`; for another occasion replace the PNG and the dates. In dark mode the dark ink is shown in light colour automatically.
+The token pop-up ends with a short thank-you ("Thank you for visiting us. It is our pleasure to serve you. We wish you a pleasant day." / the same in Arabic, following the customer's language). To change the wording edit `thanksT` and `thanksM` in the `T` texts at the top of the script in `public/queue.html`.
 
 ## Reports
 
@@ -27,7 +27,7 @@ Reception opens **Reports** (`/report.html`) for a date-wise report: choose From
 
 - Every request is written to a permanent history log (separate from the live queue, which is still cleared after 24 hours). History starts from the day this version is deployed; requests still in the live queue at that moment are added the first time the report is opened.
 - One report covers up to 62 days and 5,000 requests. For long periods, download month by month.
-- The report contains customer details. Set `RECEPTION_PASSWORD` in Netlify to protect it; without a password the page shows a warning.
+- Reception and the reports have no password unless you set `RECEPTION_PASSWORD` in Netlify (optional; set it and redeploy to protect both).
 
 ## Sounds & voice
 

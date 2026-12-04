@@ -87,7 +87,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
   </div>
 
   <div class="pt" id="pt"><b>True Link Government Transaction Center LLC</b><div id="ptl"></div></div>
-  <div class="warn" id="open" hidden>This report shows customer names, mobile numbers and emails, and anyone with this page's link can open it. Ask your administrator to set a reception password in Netlify (RECEPTION_PASSWORD) to protect it.</div>
 
   <div class="card ctl">
     <div class="row">
@@ -157,7 +156,7 @@ async function load(){
   $("#go").disabled=true;$("#go").textContent="Loading…";
   try{
     data=await api("reception/report?from="+from+"&to="+to);
-    $("#lg").hidden=true;$("#topbar").hidden=false;$("#app").hidden=false;$("#open").hidden=!data.open;
+    $("#lg").hidden=true;$("#topbar").hidden=false;$("#app").hidden=false;
     if(data.truncated){m.textContent="This range has more than 5,000 requests, so only the first 5,000 are shown. Please choose fewer days.";m.hidden=false}
     $("#ptl").textContent="Token report: "+fDate.format(new Date(from+"T12:00:00Z"))+(to!==from?" to "+fDate.format(new Date(to+"T12:00:00Z")):"")+" (UAE time) · printed "+fDate.format(new Date())+", "+fTime.format(new Date());
     render();
